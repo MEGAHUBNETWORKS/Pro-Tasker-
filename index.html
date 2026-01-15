@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Z-ONE⚡ Platform</title>
+    
+    <!-- External Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- REAL HCAPTCHA SCRIPT (For Earnings) -->
+    <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+
+    <style>
+        /* --- PREMIUM CSS VARIABLES --- */
+        :root {
+            --primary: #f0b90b; /* Gold */
+            --primary-hover: #d0a009;
+            --bg-dark: #16171c;
+            --bg-panel: #1e2026;
+            --text-main: #eaecef;
+            --text-muted: #848e9c;
+            --border: #2b3139;
+            --danger: #e74c3c;
+            --success: #2ecc71;
+            --nav-height: 60px;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- GLOBAL RESET --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+        a { text-decoration: none; color: inherit; }
+        
+        /* --- BACKGROUND BLOBS (Premium Effect) --- */
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.4;
+            animation: float 10s infinite ease-in-out;
+        }
+        .blob-1 { top: 10%; left: 10%; width: 300px; height: 300px; background: var(--primary); animation-delay: 0s; }
+        .blob-2 { bottom: 10%; right: 10%; width: 250px; height: 250px; background: #9b59b6; animation-delay: -2s; }
+        .blob-3 { top: 40%; left: 60%; width: 200px; height: 200px; background: #2ecc71; animation-delay: -4s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            50% { transform: translate(20px, -20px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* --- UTILITIES --- */
+        .hidden { display: none !important; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; width: 100%; }
+        .btn {
+            background: var(--primary); color: #000; border: none; padding: 12px 24px; 
+            border-radius: 8px; font-weight: 700; cursor: pointer; transition: all 0.2s; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 15px rgba(240, 185, 11, 0.2);
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240, 185, 11, 0.4); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { background: #444; color: #888; cursor: not-allowed; transform: none; box-shadow: none; }
+        .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3); }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+
+        /* --- HEADER --- */
+        header { background: rgba(30, 32, 38, 0.8); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); height: var(--nav-height); position: sticky; top: 0; z-index: 100; }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; height: 100%; }
+        .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); letter-spacing: -1px; display: flex; align-items: center; gap: 10px; text-shadow: 0 2px 10px rgba(240, 185, 11, 0.3); }
+        .logo i { animation: pulse 2s infinite; } /* Lightning Pulse */
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        
+        .user-menu { display: flex; gap: 15px; align-items: center; }
+        .badge { background: #333; padding: 5px 12px; border-radius: 20px; font-size: 0.9rem; border: 1px solid var(--border); }
+
+        /* --- AUTH SCREEN (PREMIUM UPGRADE) --- */
+        .auth-wrapper { display: flex; justify-content: center; align-items: center; flex-grow: 1; padding: 20px; position: relative; overflow: hidden; }
+        
+        .auth-card { 
+            background: rgba(30, 32, 38, 0.7); 
+            backdrop-filter: blur(20px); 
+            padding: 40px; 
+            border-radius: 24px; 
+            width: 100%; max-width: 420px; 
+            border: 1px solid var(--glass-border); 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+            z-index: 10;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-header { text-align: center; margin-bottom: 30px; }
+        .auth-header h1 { font-size: 2.5rem; margin-bottom: 10px; background: linear-gradient(to right, #f0b90b, #e74c3c); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .form-group { margin-bottom: 20px; position: relative; }
+        .form-group label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+        .form-input { 
+            width: 100%; padding: 14px 16px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); border-radius: 12px; color: white; font-size: 1rem; transition: all 0.3s; 
+        }
+        .form-input:focus { outline: none; border-color: var(--primary); background: rgba(0,0,0,0.5); box-shadow: 0 0 15px rgba(240, 185, 11, 0.2); }
+        
+        .terms-check { display: flex; align-items: start; gap: 10px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px; cursor: pointer; }
+        .terms-check input { margin-top: 3px; accent-color: var(--primary); }
+        .terms-check a { color: var(--primary); text-decoration: underline; cursor: pointer; }
+
+        /* --- SETTINGS TOGGLE (TURBOF) --- */
+        .turbof-settings {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid var(--border);
+        }
+        .turbof-settings:hover { background: var(--primary); color: #000; transform: rotate(90deg); }
+
+        /* --- DASHBOARD --- */
+        .broadcast-bar { background: linear-gradient(90deg, #f0b90b, #ffe08a); color: #000; text-align: center; padding: 10px; font-weight: bold; font-size: 0.9rem; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--bg-panel); padding: 25px; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s; }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .stat-value { font-size: 2rem; font-weight: 800; color: var(--primary); margin-top: 10px; text-shadow: 0 0 10px rgba(240, 185, 11, 0.2); }
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+
+        .main-grid { display: grid; grid-template-columns: 2.5fr 1fr; gap: 25px; }
+        @media(max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .card { background: var(--bg-panel); padding: 25px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        
+        /* Progress Bar */
+        .progress-container { position: relative; height: 30px; background: #333; border-radius: 15px; overflow: hidden; margin: 20px 0; box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), #f39c12); width: 0%; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 20px rgba(240, 185, 11, 0.5); }
+        .progress-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; text-shadow: 0 1px 2px black; font-size: 0.9rem; }
+
+        /* Task List */
+        .task-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-radius: 8px; background: rgba(255,255,255,0.03); margin-bottom: 10px; border: 1px solid transparent; transition: 0.2s; }
+        .task-item:hover { border-color: var(--primary); background: rgba(255,255,255,0.05); transform: scale(1.01); }
+
+        /* Ads */
+        .ad-space { width: 100%; height: 90px; background: #000; border: 1px dashed #444; display: flex; align-items: center; justify-content: center; color: #555; margin-bottom: 20px; border-radius: 4px; overflow: hidden; }
+        .ad-space iframe { width: 100%; height: 100%; }
+
+        /* --- ADMIN PANEL --- */
+        .admin-tabs { display: flex; gap: 5px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .tab { padding: 10px 20px; border-radius: 6px; cursor: pointer; color: var(--text-muted); white-space: nowrap; transition: 0.2s; }
+        .tab.active { background: var(--primary); color: #000; font-weight: bold; box-shadow: 0 0 15px rgba(240, 185, 11, 0.3); }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 600; }
+        
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .status-pending { background: rgba(240, 185, 11, 0.2); color: var(--primary); }
+        .status-paid { background: rgba(46, 204, 113, 0.2); color: var(--success); }
+        .status-banned { background: rgba(231, 76, 60, 0.2); color: var(--danger); }
+
+        /* --- MOBILE OPTIMIZATION --- */
+        @media(max-width: 600px) {
+            .auth-card { padding: 25px; margin: 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .nav-content span { display: none; } 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BROADCAST BAR -->
+    <div id="broadcast-bar" class="hidden broadcast-bar"></div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="container nav-content">
+            <div class="logo"><i class="fa-solid fa-bolt"></i> Z-ONE⚡</div>
+            <nav id="nav-public">
+                <button class="btn btn-outline" onclick="playClickSound(); showView('auth')">Login</button>
+            </nav>
+            <nav id="nav-user" class="hidden user-menu">
+                <span id="nav-user-email" style="color:#888;">user@email.com</span>
+                <div class="badge" id="nav-balance">$0.00</div>
+                <button class="btn btn-sm btn-outline" onclick="playClickSound(); logout()"><i class="fa-solid fa-right-from-bracket"></i></button>
+                <button id="admin-link" class="btn btn-sm hidden" style="background:#333; color:white;" onclick="playClickSound(); showView('admin')">Admin</button>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <!-- VIEW: AUTH (PREMIUM EDITION) -->
+        <div id="view-auth" class="auth-wrapper">
+            <!-- Background Blobs -->
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+            <div class="blob blob-3"></div>
+
+            <!-- Turbof Settings (Sound Toggle) -->
+            <div class="turbof-settings" onclick="toggleSound()" title="Toggle Sound Effects">
+                <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+            </div>
+
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1>Welcome</h1>
+                    <p style="color:var(--text-muted)">Sign in to start earning</p>
+                </div>
+                <form id="auth-form" onsubmit="handleAuth(event)">
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="auth-email" class="form-input" required placeholder="name@example.com" onfocus="playClickSound()">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="auth-pass" class="form-input" required placeholder="•••••••" onfocus="playClickSound()">
+                    </div>
+                    <input type="hidden" id="auth-country">
+                    
+                    <!-- REAL HCAPTCHA WIDGET -->
+                    <div style="margin-bottom: 20px; overflow: hidden;">
+                        <div 
+                            class="h-captcha" 
+                            data-sitekey="1703752ae5f2c1bddd18c27854e4a5ae"
+                            data-callback="onCaptchaSuccess"
+                        ></div>
+                    </div>
+
+                    <div class="terms-check">
+                        <input type="checkbox" id="auth-terms" required onclick="playClickSound()">
+                        <label for="auth-terms">I agree to <a onclick="showTerms()">Terms of Service</a> and <a onclick="showPrivacy()">Privacy Policy</a>.</label>
+                    </div>
+
+                    <button type="submit" class="btn" style="width:100%; margin-top:10px;" onclick="playClickSound()">Sign In / Sign Up</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="hidden">
+            <!-- Top Banner Ad -->
+            <div id="top-banner-ad" class="ad-space">Loading Ad...</div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total Balance</div>
+                    <div class="stat-value" id="disp-total-balance">$0.00</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Current Level</div>
+                    <div class="stat-value" id="disp-level">1</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Tasks Done</div>
+                    <div class="stat-value" id="disp-tasks-done">0</div>
+                </div>
+            </div>
+
+            <div class="main-grid">
+                <!-- Left: Tasks -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-infinity"></i> Ad Task Progress</h3>
+                            <span class="badge" id="disp-country">US</span>
+                        </div>
+                        <p style="color:var(--text-muted); margin-bottom:10px;">Complete 1,000 tasks to Level Up and earn rewards.</p>
+                        <div class="progress-container">
+                            <div class="progress-fill" id="prog-bar"></div>
+                            <div class="progress-text"><span id="prog-current">0</span> / 1000</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <p id="task-status" class="stat-label" style="margin-bottom:15px;">Ready to work</p>
+                            <button id="btn-start-task" class="btn" style="width:100%; padding:15px;" onclick="playClickSound(); startAdTask()">Start Task</button>
+                            <div id="timer-display" class="hidden" style="margin-top:15px; color:var(--danger); font-weight:bold;">Next task in: <span id="timer-val">10:00</span></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-star"></i> Daily Bonus Tasks</h3>
+                        </div>
+                        <div id="daily-tasks-list">
+                            <!-- Tasks injected here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Withdraw -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>Withdraw Funds</h3>
+                        </div>
+                        <div class="form-group">
+                            <label>Binance ID</label>
+                            <input type="text" id="w-binance" class="form-input" placeholder="123456789">
+                        </div>
+                        <div class="form-group">
+                            <label>Amount (Min $10)</label>
+                            <input type="number" id="w-amount" class="form-input" placeholder="10.00">
+                        </div>
+                        <button class="btn btn-outline" style="width:100%" onclick="playClickSound(); requestWithdrawal()">Request Payout</button>
+                        <p style="font-size:0.8rem; color:#666; margin-top:15px; text-align:center;">Payments processed manually within 24 hours.</p>
+                    </div>
+                    <!-- Side Ad -->
+                    <div id="side-banner-ad" class="ad-space" style="height:250px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: ADMIN -->
+        <div id="view-admin" class="hidden">
+            <div class="card">
+                <h2 style="margin-bottom:20px; color:var(--primary);">Admin Control Panel</h2>
+                <div class="admin-tabs">
+                    <div class="tab active" onclick="playClickSound(); switchTab('settings')">Settings & Broadcast</div>
+                    <div class="tab" onclick="playClickSound(); switchTab('tasks')">Task Pool</div>
+                    <div class="tab" onclick="playClickSound(); switchTab('withdrawals')">Withdrawals</div>
+                    <div class="tab" onclick="playClickSound(); switchTab('users')">Users</div>
+                </div>
+
+                <!-- Tab: Settings -->
+                <div id="tab-settings" class="admin-view">
+                    <div class="form-group">
+                        <label>Broadcast Message (Shows to all users)</label>
+                        <input type="text" id="set-broadcast" class="form-input" placeholder="e.g. Bonus event active!">
+                    </div>
+                    
+                    <div style="background: #2b3139; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--primary);">
+                        <label style="color:white; display:block; margin-bottom:5px;">Your Middleman Link (Use in Linkvertise):</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" readonly id="mm-link" class="form-input" style="background:#000;">
+                            <button class="btn btn-sm" onclick="playClickSound(); copyMiddleman()">Copy</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ad Task Link Pool (One per line)</label>
+                        <textarea id="set-pool" class="form-input" rows="4" placeholder="https://linkvertise.com/1...&#10;https://linkvertise.com/2..."></textarea>
+                        <p class="stat-label">Note: Destination URL must be yoursite.com/?view=middleman</p>
+                    </div>
+                    <div class="form-group">
+                        <label>Popunder Script</label>
+                        <textarea id="set-pop" class="form-input" rows="2"></textarea>
+                    </div>
+                    <button class="btn" onclick="playClickSound(); saveSettings()">Save Settings</button>
+                </div>
+
+                <!-- Tab: Tasks -->
+                <div id="tab-tasks" class="admin-view hidden">
+                    <h4>Create Daily Task</h4>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
+                        <input type="text" id="dt-title" class="form-input" placeholder="Task Title">
+                        <input type="number" id="dt-reward" class="form-input" placeholder="Reward ($)">
+                    </div>
+                    <input type="text" id="dt-link" class="form-input" style="margin-bottom:10px;" placeholder="Destination URL">
+                    <button class="btn btn-sm" onclick="playClickSound(); createDailyTask()">Add Task</button>
+                    
+                    <h4 style="margin-top:20px;">Active Daily Tasks</h4>
+                    <div id="admin-daily-list"></div>
+                </div>
+
+                <!-- Tab: Withdrawals -->
+                <div id="tab-withdrawals" class="admin-view hidden">
+                    <div style="margin-bottom:15px; display:flex; gap:10px;">
+                        <input type="text" id="search-w" class="form-input" placeholder="Search user..." onkeyup="filterWithdrawals()">
+                        <button class="btn btn-sm" onclick="playClickSound(); loadWithdrawals()">Refresh</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table id="table-withdrawals">
+                            <thead><tr><th>User</th><th>Amount</th><th>Binance ID</th><th>Status</th><th>Action</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tab: Users -->
+                <div id="tab-users" class="admin-view hidden">
+                    <div style="margin-bottom:15px; display:flex; gap:10px;">
+                        <input type="text" id="search-u" class="form-input" placeholder="Search email or IP..." onkeyup="filterUsers()">
+                        <button class="btn btn-sm" onclick="playClickSound(); loadUsers()">Refresh</button>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table id="table-users">
+                            <thead><tr><th>Email</th><th>Balance</th><th>Country</th><th>IP</th><th>Level</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW: SUCCESS PAGE -->
+        <div id="view-success" class="hidden" style="text-align:center; padding-top:50px;">
+            <i class="fa-solid fa-circle-check" style="font-size:5rem; color:var(--success); margin-bottom:20px;"></i>
+            <h1>Verifying Task...</h1>
+            <p>Please wait while we secure your reward.</p>
+        </div>
+
+    </div>
+    <script>
+        /*******************************************************
+         * CONFIGURATION (PRE-FILLED WITH YOUR KEYS)
+         *******************************************************/
+        const CONFIG = {
+            supabaseUrl: "https://hjjbvjsxnixebimncfpq.supabase.co",
+            supabaseAnon: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqamJ2anN4bml4ZWJpbW5jZnBxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgxNTg3NTQsImV4cCI6MjA4MzczNDc1NH0.oN4GikIQ-foMRVtRlTj874h0eiYB2DI4bPEFYvdHx7o",
+            supabaseService: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqamJ2anN4bml4ZWJpbW5jZnBxIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2ODE1ODc1NCwiZXhwIjoyMDgzNzM0NzU0fQ.-OWIHy0Al3WSyWkl8wuLwh2JCsOPlYXS3GOZ-X12ugI",
+            captchaKey: "1703752ae5f2c1bddd18c27854e4a5ae",
+            adScripts: {
+                banner: '<script async="async" data-cfasync="false" src="https://pl28363722.effectivegatecpm.com/69bb4a5b6cda2144512f80422ad0bf47/invoke.js"><\/script><div id="container-69bb4a5b6cda2144512f80422ad0bf47"></div>',
+                side: '<script src="https://pl28363702.effectivegatecpm.com/9f/08/a1/9f08a1e928c6d74d359ab489c865a803.js"><\/script>'
+            }
+        };
+
+        // Initialize Supabase
+        const supabase = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnon);
+        
+        // State
+        let currentUser = null;
+        let userProfile = null;
+        let settings = {};
+        let taskTimer = null;
+        let allUsers = []; 
+        let captchaSolved = false;
+        
+        // Sound Effects State
+        let soundEnabled = true;
+        const clickSound = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-modern-technology-select-3124.mp3'); // Premium UI sound
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if(soundEnabled) {
+                icon.className = "fa-solid fa-volume-high";
+                icon.style.color = "var(--primary)";
+            } else {
+                icon.className = "fa-solid fa-volume-xmark";
+                icon.style.color = "#666";
+            }
+        }
+
+        function playClickSound() {
+            if(soundEnabled) {
+                clickSound.currentTime = 0;
+                clickSound.play().catch(e => console.log("Audio blocked by browser until interaction"));
+            }
+        }
+
+        /*******************************************************
+         * INITIALIZATION
+         *******************************************************/
+        window.addEventListener('load', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const view = params.get('view');
+            const baseUrl = window.location.origin + window.location.pathname;
+
+            // Set Middleman Link in Admin
+            document.getElementById('mm-link').value = `${baseUrl}?view=middleman`;
+
+            if (view === 'success') {
+                await handleSuccessPage(params.get('token'));
+            } else if (view === 'middleman') {
+                await handleMiddleman();
+            } else {
+                await checkSession();
+                await loadSettings();
+                injectAds();
+            }
+
+            // Auto-detect Country
+            fetch('https://ipapi.co/json/').then(r=>r.json()).then(d=> {
+                document.getElementById('auth-country').value = d.country_code || 'US';
+            }).catch(()=> document.getElementById('auth-country').value = 'US');
+        });
+
+        function onCaptchaSuccess() {
+            captchaSolved = true;
+            playClickSound();
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            // Nav Toggle
+            if(viewId === 'auth') {
+                document.getElementById('nav-public').classList.remove('hidden');
+                document.getElementById('nav-user').classList.add('hidden');
+            } else {
+                document.getElementById('nav-public').classList.add('hidden');
+                document.getElementById('nav-user').classList.remove('hidden');
+                if(userProfile && userProfile.is_admin) document.getElementById('admin-link').classList.remove('hidden');
+            }
+        }
+
+        /*******************************************************
+         * AUTHENTICATION
+         *******************************************************/
+        async function checkSession() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if(session) {
+                currentUser = session.user;
+                await loadProfile();
+                showView('dashboard');
+            } else {
+                showView('auth');
+            }
+        }
+
+        async function handleAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const pass = document.getElementById('auth-pass').value;
+            const country = document.getElementById('auth-country').value;
+            const terms = document.getElementById('auth-terms').checked;
+
+            if(!captchaSolved || !terms) return Swal.fire('Error', 'Please complete Captcha and agree to Terms.', 'error');
+
+            // Login
+            let { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+            
+            if(error) {
+                // Try Signup
+                let { data: upData, error: upErr } = await supabase.auth.signUp({ 
+                    email, password: pass, options: { data: { country } } 
+                });
+                if(upErr) return Swal.fire('Error', upErr.message, 'error');
+                // Create Profile
+                if(upData.user) {
+                    await supabase.from('profiles').insert({ 
+                        id: upData.user.id, email: email, country: country 
+                    });
+                    Swal.fire('Success', 'Account created! Please Login.', 'success');
+                }
+            } else {
+                currentUser = data.user;
+                await loadProfile();
+                showView('dashboard');
+            }
+        }
+
+        async function logout() {
+            await supabase.auth.signOut();
+            window.location.href = window.location.pathname; 
+        }
+
+        /*******************************************************
+         * DASHBOARD LOGIC
+         *******************************************************/
+        async function loadProfile() {
+            const { data, error } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
+            if(data) {
+                userProfile = data;
+                updateUI();
+                loadDailyTasks();
+            }
+        }
+
+        function updateUI() {
+            if(!userProfile) return;
+            const total = (parseFloat(userProfile.wallet_balance||0) + parseFloat(userProfile.daily_task_balance||0)).toFixed(2);
+            
+            document.getElementById('nav-user-email').innerText = userProfile.email;
+            document.getElementById('nav-balance').innerText = `$${total}`;
+            document.getElementById('disp-total-balance').innerText = `$${total}`;
+            document.getElementById('disp-level').innerText = userProfile.current_level;
+            document.getElementById('disp-country').innerText = userProfile.country;
+            document.getElementById('disp-tasks-done').innerText = userProfile.ad_tasks_done;
+
+            const pct = (userProfile.ad_tasks_done / 1000) * 100;
+            document.getElementById('prog-bar').style.width = `${pct}%`;
+            document.getElementById('prog-current').innerText = userProfile.ad_tasks_done;
+            
+            if(settings.broadcast) {
+                document.getElementById('broadcast-bar').innerText = settings.broadcast;
+                document.getElementById('broadcast-bar').classList.remove('hidden');
+            }
+        }
+
+        function injectAds() {
+            if(settings.popunder) {
+                const s = document.createElement('div');
+                s.innerHTML = settings.popunder;
+                document.body.appendChild(s);
+            }
+            document.getElementById('top-banner-ad').innerHTML = CONFIG.adScripts.banner;
+            if(settings.side_banner) {
+                 document.getElementById('side-banner-ad').innerHTML = settings.side_banner;
+            }
+        }
+
+        /*******************************************************
+         * TASKS & MIDDLEMAN
+         *******************************************************/
+        async function startAdTask() {
+            if(userProfile.task_expires_at && new Date(userProfile.task_expires_at) > new Date()) {
+                return Swal.fire('Please Wait', 'Task already in progress', 'warning');
+            }
+
+            const token = Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+            const expires = new Date(new Date().getTime() + 600000);
+
+            await supabase.from('profiles').update({ 
+                task_token: token, task_expires_at: expires.toISOString() 
+            }).eq('id', currentUser.id);
+
+            userProfile.task_token = token;
+            userProfile.task_expires_at = expires;
+
+            const pool = settings.ad_link_pool || "";
+            if(!pool) return Swal.fire('No Tasks', 'Admin has not added links yet.', 'error');
+            const links = pool.split('\n').map(s=>s.trim()).filter(s=>s);
+            const link = links[Math.floor(Math.random() * links.length)];
+
+            window.open(link, '_blank');
+            
+            const btn = document.getElementById('btn-start-task');
+            const status = document.getElementById('task-status');
+            const timerDiv = document.getElementById('timer-display');
+            const timerVal = document.getElementById('timer-val');
+
+            btn.classList.add('hidden');
+            status.innerText = "Task in progress... Check new tab.";
+            timerDiv.classList.remove('hidden');
+
+            let timeLeft = 600;
+            taskTimer = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft/60);
+                let s = timeLeft%60;
+                timerVal.innerText = `${m}:${s<10?'0'+s:s}`;
+                if(timeLeft <= 0) {
+                    clearInterval(taskTimer);
+                    btn.classList.remove('hidden');
+                    status.innerText = "Task Expired.";
+                    timerDiv.classList.add('hidden');
+                    supabase.from('profiles').update({ task_token:null, task_expires_at:null }).eq('id',currentUser.id);
+                }
+            }, 1000);
+
+            Swal.fire({
+                title: 'Task Started',
+                html: `Complete action in new tab.<br><br>If not redirected, <a href="?view=success&token=${token}" target="_blank">Click Here</a>`
+            });
+        }
+
+        async function handleMiddleman() {
+            // Generate a token and pass it to success
+            const token = Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+            // In a secure backend we would map this to a user. 
+            // In this client-side version, we rely on user being logged in on next page.
+            window.location.href = `?view=success&token=${token}`;
+        }
+
+        async function handleSuccessPage(token) {
+            const { data: { session } } = await supabase.auth.getSession();
+            if(!session) return (document.getElementById('view-success').innerHTML = "<h3>Please login first to verify.</h3>");
+
+            // Get fresh profile to check token
+            const { data: p } = await supabase.from('profiles').select('*').eq('id', session.user.id).single();
+            
+            // SECURITY CHECK: Verify token matches and is not expired
+            if(p.task_token === token && new Date(p.task_expires_at) > new Date()) {
+                
+                let count = (p.ad_tasks_done || 0) + 1;
+                let lvl = p.current_level;
+                let bal = parseFloat(p.wallet_balance || 0);
+
+                if(count >= 1000) {
+                    count = 0;
+                    lvl++;
+                    let rate = 2.00;
+                    if(p.country === 'US') rate = 3.00;
+                    bal += rate;
+                    Swal.fire('LEVEL UP!', `You reached Level ${lvl}! Earned $${rate}`, 'success');
+                }
+
+                // Reset token and update
+                await supabase.from('profiles').update({
+                    ad_tasks_done: count, current_level: lvl, wallet_balance: bal,
+                    task_token: null, task_expires_at: null
+                }).eq('id', session.user.id);
+
+                document.getElementById('view-success').innerHTML = `
+                    <h1 style="color:var(--success)">Task Verified!</h1>
+                    <p>Reward added to your wallet.</p>
+                    <button class="btn" style="margin-top:20px" onclick="window.location.href='?view=dashboard'">Return to Dashboard</button>
+                `;
+            } else {
+                document.getElementById('view-success').innerHTML = "<h3 style='color:var(--danger)'>Link Expired or Invalid.</h3>";
+            }
+        }
+
+        /*******************************************************
+         * DAILY TASKS
+         *******************************************************/
+        async function loadDailyTasks() {
+            const { data } = await supabase.from('daily_tasks').select('*').eq('is_active', true);
+            const list = document.getElementById('daily-tasks-list');
+            list.innerHTML = '';
+
+            const { data: prog } = await supabase.from('user_task_progress').select('*').eq('user_id', currentUser.id);
+            const done = prog ? prog.map(x => x.task_id) : [];
+
+            data.forEach(t => {
+                list.innerHTML += `
+                    <div class="task-item">
+                        <div><strong>${t.title}</strong><br><span style="color:var(--success)">+$${t.reward_amount}</span></div>
+                        ${done.includes(t.id) 
+                            ? `<button class="btn btn-sm btn-outline" disabled>Done</button>` 
+                            : `<button class="btn btn-sm" onclick="playClickSound(); startDailyTask(${t.id})">Start</button>`
+                        }
+                    </div>
+                `;
+            });
+        }
+
+        async function startDailyTask(id) {
+             const { data: t } = await supabase.from('daily_tasks').select('*').eq('id', id).single();
+             window.open(t.link_url, '_blank');
+             const { value: text } = await Swal.fire({
+                 title: 'Task Opened',
+                 input: 'text',
+                 inputLabel: 'Type "DONE" if you finished task',
+                 showCancelButton: true
+             });
+             if(text && text.toUpperCase() === 'DONE') {
+                 await supabase.from('user_task_progress').insert({ user_id: currentUser.id, task_id: id });
+                 const newBal = parseFloat(userProfile.daily_task_balance||0) + parseFloat(t.reward_amount);
+                 await supabase.from('profiles').update({ daily_task_balance: newBal }).eq('id', currentUser.id);
+                 userProfile.daily_task_balance = newBal;
+                 updateUI();
+                 loadDailyTasks();
+                 Swal.fire('Success', 'Reward added!', 'success');
+             }
+        }
+
+        /*******************************************************
+         * WITHDRAWAL
+         *******************************************************/
+        async function requestWithdrawal() {
+            const btn = document.querySelector('#view-dashboard .btn-outline'); 
+            const binance = document.getElementById('w-binance').value.trim();
+            const amt = parseFloat(document.getElementById('w-amount').value);
+            const total = parseFloat(userProfile.wallet_balance||0) + parseFloat(userProfile.daily_task_balance||0);
+
+            if(!binance || !amt) return Swal.fire('Error', 'Fill all fields', 'error');
+            if(amt < 10) return Swal.fire('Error', 'Minimum is $10', 'error');
+            if(amt > total) return Swal.fire('Error', 'Insufficient funds', 'error');
+
+            // Lock Button
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Processing...";
+
+            const { value: conf } = await Swal.fire({
+                title: `Withdraw $${amt}?`,
+                text: `To Binance ID: ${binance}`,
+                icon: 'warning',
+                showCancelButton: true
+            });
+
+            if(conf) {
+                let rem = amt;
+                let wall = parseFloat(userProfile.wallet_balance||0);
+                let daily = parseFloat(userProfile.daily_task_balance||0);
+
+                if(wall >= rem) { wall -= rem; } 
+                else { rem -= wall; wall = 0; daily -= rem; }
+
+                await supabase.from('profiles').update({ wallet_balance: wall, daily_task_balance: daily }).eq('id', currentUser.id);
+                await supabase.from('withdrawals').insert({
+                    user_id: currentUser.id, amount: amt, binance_id: binance
+                });
+
+                Swal.fire('Sent', 'Withdrawal requested.', 'success').then(() => window.location.reload());
+            } else {
+                // Unlock if cancelled
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+        /*******************************************************
+         * ADMIN PANEL
+         *******************************************************/
+        async function loadSettings() {
+            const { data } = await supabase.from('site_settings').select('*');
+            if(data) {
+                data.forEach(r => settings[r.key] = r.value);
+                document.getElementById('set-broadcast').value = settings.broadcast || '';
+                document.getElementById('set-pool').value = settings.ad_link_pool || '';
+                document.getElementById('set-pop').value = settings.popunder || '';
+                if(settings.side_banner) CONFIG.adScripts.side = settings.side_banner;
+            }
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.admin-view').forEach(v => v.classList.add('hidden'));
+            document.querySelector(`.tab[onclick="switchTab('${tab}')"]`).classList.add('active');
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            if(tab === 'withdrawals') loadWithdrawals();
+            if(tab === 'users') loadUsers();
+        }
+
+        async function saveSettings() {
+            const broad = document.getElementById('set-broadcast').value;
+            const pool = document.getElementById('set-pool').value;
+            const pop = document.getElementById('set-pop').value;
+
+            if(confirm("Update site settings? This affects all users immediately.")) {
+                await supabase.from('site_settings').upsert({ key: 'broadcast', value: broad });
+                await supabase.from('site_settings').upsert({ key: 'ad_link_pool', value: pool });
+                await supabase.from('site_settings').upsert({ key: 'popunder', value: pop });
+                Swal.fire('Saved', 'Settings updated.', 'success');
+                await loadSettings();
+            }
+        }
+
+        async function createDailyTask() {
+            const title = document.getElementById('dt-title').value;
+            const reward = document.getElementById('dt-reward').value;
+            const link = document.getElementById('dt-link').value;
+
+            await supabase.from('daily_tasks').insert({ title, reward_amount: reward, link_url: link });
+            Swal.fire('Created', 'Task added.', 'success');
+            document.getElementById('dt-title').value = '';
+            document.getElementById('dt-reward').value = '';
+            document.getElementById('dt-link').value = '';
+        }
+
+        async function loadWithdrawals() {
+            const { data } = await supabase.from('withdrawals').select('*, profiles(email)').order('created_at', { ascending: false });
+            const tbody = document.querySelector('#table-withdrawals tbody');
+            tbody.innerHTML = '';
+            data.forEach(r => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${r.profiles?.email}</td>
+                        <td>$${r.amount}</td>
+                        <td>${r.binance_id}</td>
+                        <td><span class="status-badge status-${r.status}">${r.status}</span></td>
+                        <td>
+                            ${r.status === 'pending' ? `
+                                <button class="btn btn-sm" onclick="playClickSound(); copyToClip('${r.binance_id}')">Copy ID</button>
+                                <button class="btn btn-sm" style="background:var(--success);color:white;" onclick="playClickSound(); approveWithdrawal(${r.id})">Pay</button>
+                            ` : '-'}
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+async function loadUsers() {
+            const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(50);
+            allUsers = data;
+            renderUsers(data);
+        }
+
+        function renderUsers(data) {
+            const tbody = document.querySelector('#table-users tbody');
+            tbody.innerHTML = '';
+            data.forEach(u => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${u.email}</td>
+                        <td>$${parseFloat(u.wallet_balance||0) + parseFloat(u.daily_task_balance||0)}</td>
+                        <td>${u.country}</td>
+                        <td>${u.ip_address}</td>
+                        <td>${u.current_level}</td>
+                        <td>
+                            ${u.is_banned ? `<span class="status-badge status-banned">Banned</span>` : ''}
+                            <button class="btn btn-sm ${u.is_banned ? 'btn-outline' : 'btn-danger'}" onclick="playClickSound(); toggleBan('${u.id}', ${!u.is_banned})">
+                                ${u.is_banned ? 'Unban' : 'Ban'}
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function filterUsers() {
+            const q = document.getElementById('search-u').value.toLowerCase();
+            const filtered = allUsers.filter(u => 
+                u.email.toLowerCase().includes(q) || (u.ip_address && u.ip_address.includes(q))
+            );
+            renderUsers(filtered);
+        }
+
+        function filterWithdrawals() {
+             loadWithdrawals(); 
+        }
+
+        async function toggleBan(uid, status) {
+            if(confirm(`Are you sure you want to ${status ? 'BAN' : 'UNBAN'} this user?`)) {
+                await supabase.from('profiles').update({ is_banned: status }).eq('id', uid);
+                loadUsers();
+            }
+        }
+
+        async function approveWithdrawal(id) {
+            if(confirm("Did you send money manually?")) {
+                await supabase.from('withdrawals').update({ status: 'paid' }).eq('id', id);
+                loadWithdrawals();
+                Swal.fire('Paid', 'Marked as complete.', 'success');
+            }
+        }
+
+        function copyToClip(text) {
+            navigator.clipboard.writeText(text);
+            Swal.fire('Copied', 'ID copied to clipboard', 'success');
+        }
+
+        function copyMiddleman() {
+            navigator.clipboard.writeText(document.getElementById('mm-link').value);
+            Swal.fire('Copied', 'Middleman link copied.', 'success');
+        }
+
+        /*******************************************************
+         * LEGAL MODALS
+         *******************************************************/
+        function showTerms() {
+            Swal.fire({
+                title: 'Terms of Service',
+                width: 600,
+                html: `<div style="text-align:left; font-size:0.9rem; height:300px; overflow-y:auto;">
+                    <h4>1. Acceptance</h4>
+                    <p>By accessing this website, you agree to be bound by these terms.</p>
+                    <h4>2. Use of Tasks</h4>
+                    <p>Users must complete tasks honestly. Using bots, VPNs, or exploits will result in a permanent ban.</p>
+                    <h4>3. Payments</h4>
+                    <p>We process payments via Binance Pay within 24 hours. Minimum withdrawal is $10.</p>
+                </div>`
+            });
+        }
+        function showPrivacy() {
+            Swal.fire({
+                title: 'Privacy Policy',
+                width: 600,
+                html: `<div style="text-align:left; font-size:0.9rem; height:300px; overflow-y:auto;">
+                    <h4>1. Data Collection</h4>
+                    <p>We collect your email and IP address solely for account security and fraud prevention.</p>
+                    <h4>2. Cookies</h4>
+                    <p>We use cookies to maintain your session and track earnings.</p>
+                    <h4>3. Third Parties</h4>
+                    <p>We use third-party ad networks (Linkvertise, Adsterra) which may collect their own data.</p>
+                </div>`
+            });
+        }
+
+    </script>
+</body>
+</html>
