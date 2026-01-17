@@ -67,7 +67,6 @@
         th, td { text-align: left; padding: 12px; border-bottom: 1px solid #333; }
         th { background: #252525; color: var(--warning); }
 
-        .ad-slot { width: 100%; min-height: 100px; background: #000; border: 1px dashed #444; display: flex; align-items: center; justify-content: center; color: #555; margin: 20px 0; }
         .timer-box { font-size: 2rem; font-weight: bold; color: var(--warning); text-align: center; margin: 10px 0; font-family: monospace; }
         .rate-badge { background: #333; color: var(--warning); padding: 5px 10px; border-radius: 4px; font-size: 0.9rem; display: inline-block; margin-left: 10px; }
     </style>
@@ -89,7 +88,8 @@
             <input type="email" id="email" placeholder="Email Address">
             <input type="password" id="password" placeholder="Password">
             
-            <div class="h-captcha" data-sitekey="PLACEHOLDER"></div>
+            <!-- YOUR HCATCHA KEY IS PRE-LOADED HERE -->
+            <div class="h-captcha" data-sitekey="053cb932-1dbe-4830-a610-46601e643200"></div>
             
             <button class="btn" onclick="handleAuth()">Access Account</button>
             <p style="text-align: center; font-size: 0.8rem; color: #777; margin-top: 10px;">
@@ -148,7 +148,7 @@
         <div id="success-section" class="hidden" style="max-width: 600px; margin: 50px auto;">
             <div class="card" style="text-align: center;">
                 <h1 style="color: var(--success);">Verification Success</h1>
-                <p>You have completed the task steps.</p>
+                <p>You have completed task steps.</p>
                 <div id="claim-btn-container">
                     <button class="btn btn-success" style="font-size: 1.5rem; padding: 20px;" onclick="claimReward()">CLAIM REWARD</button>
                 </div>
@@ -252,7 +252,6 @@
         let currentUser = null;
         let userProfile = null;
         let siteSettings = {};
-        // DEFAULT RATE IS NOW 10.00
         let userCountryRate = { rate: 10.00, min_withdraw: 10.00 }; 
         let taskTimerInterval = null;
 
@@ -304,10 +303,11 @@
                 document.getElementById('broadcast').classList.remove('hidden');
             }
             document.documentElement.style.setProperty('--primary', siteSettings.brand_color);
+            // NOTE: Captcha key is preloaded in HTML, but we check here if Admin wants to override
             const captchaEl = document.querySelector('.h-captcha');
-            if (captchaEl && siteSettings.captcha_site_key) {
-                captchaEl.setAttribute('data-sitekey', siteSettings.captcha_site_key);
-                if (window.hcaptcha) window.hcaptcha.render(captchaEl, { sitekey: siteSettings.captcha_site_key });
+            if (captchaEl && siteSettings.captcha_site_key && siteSettings.captcha_site_key !== '053cb932-1dbe-4830-a610-46601e643200') {
+                 captchaEl.setAttribute('data-sitekey', siteSettings.captcha_site_key);
+                 if (window.hcaptcha) window.hcaptcha.render(captchaEl, { sitekey: siteSettings.captcha_site_key });
             }
             const injectPoint = document.getElementById('settings-injection');
             if (siteSettings.adsterra_banner) {
@@ -325,13 +325,11 @@
         // --- COUNTRY DETECTION & ANTI-CHEAT ---
         async function detectAndSaveCountry() {
             try {
-                // Using ipapi.co
                 const res = await fetch('https://ipapi.co/json/');
                 if(!res.ok) throw new Error("API Limit");
                 const data = await res.json();
                 const countryCode = data.country_code || 'XX';
                 
-                // UPDATE DATABASE (ONLY IF NULL - THE LOCK)
                 const { error } = await supabase.from('profiles')
                     .update({ country_code: countryCode })
                     .eq('id', currentUser.id)
@@ -340,7 +338,6 @@
                 if (!error) console.log("Country Locked: " + countryCode);
             } catch (e) {
                 console.warn("Country detection failed, keeping default.", e);
-                // Do nothing, user stays with 'XX' (Default Global)
             }
         }
 
@@ -351,7 +348,6 @@
             let { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
             if (error) {
-                // Register
                 const ipRes = await fetch('https://api.ipify.org?format=json');
                 const ipData = await ipRes.json();
                 
@@ -383,35 +379,24 @@
             await supabase.auth.signOut();
             window.location.href = window.location.pathname;
         }
-
-        async function loadUserProfile() {
+async function loadUserProfile() {
             const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
             if (data) {
                 userProfile = data;
-                
-                // 1. Run Country Detection
                 await detectAndSaveCountry();
-
-                // 2. Reload profile to get the locked country code
                 const { data: freshProfile } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
                 userProfile = freshProfile;
-
-                // 3. Get Rate for this specific country
                 await getCountryRate(userProfile.country_code);
-
                 updateDashboardUI();
                 checkActiveTask();
             }
         }
 
         async function getCountryRate(code) {
-            // Look up specific rate
             const { data } = await supabase.from('country_rates').select('*').eq('country_code', code).single();
-            
             if (data) {
                 userCountryRate = { rate: data.rate_per_level, min_withdraw: data.min_withdraw };
             } else {
-                // Fallback to 'XX' (Default)
                 const { data: defData } = await supabase.from('country_rates').select('*').eq('country_code', 'XX').single();
                 userCountryRate = defData ? { rate: defData.rate_per_level, min_withdraw: defData.min_withdraw } : { rate: 10.00, min_withdraw: 10.00 };
             }
@@ -422,12 +407,9 @@
             document.getElementById('display-level').innerText = userProfile.level;
             document.getElementById('display-binance').innerText = userProfile.binance_id || "Not Set";
             document.getElementById('display-progress-text').innerText = userProfile.main_tasks_done;
-            
-            // GEO UI
             document.getElementById('display-rate').innerText = userCountryRate.rate.toFixed(2);
             document.getElementById('display-country-code').innerText = userProfile.country_code || 'XX';
             document.getElementById('min-withdraw-display').innerText = userCountryRate.min_withdraw.toFixed(2);
-
             const pct = (userProfile.main_tasks_done / 1000) * 100;
             document.getElementById('main-progress').style.width = pct + '%';
         }
@@ -445,6 +427,7 @@
 
             await supabase.from('active_sessions').insert([{
                 user_id: currentUser.id,
+                task_link_id: randomLink.id,
                 task_token: token,
                 expires_at: expiresAt.toISOString(),
                 is_claimed: false
@@ -475,7 +458,7 @@
                 const s = Math.floor((diff % 60000) / 1000);
                 document.getElementById('timer-area').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
             }, 1000);
-        }
+            }
 
         async function expireTask() {
             if(!confirm("Expire task? No reward.")) return;
@@ -484,9 +467,7 @@
         }
 
         async function expireTaskLogic(token) {
-            // Mark as expired in DB to prevent future claims
             await supabase.from('active_sessions').update({ is_claimed: true }).eq('task_token', token);
-            
             document.getElementById('btn-start-task').classList.remove('hidden');
             document.getElementById('btn-expire-task').style.display = 'none';
             document.getElementById('timer-area').classList.add('hidden');
@@ -497,7 +478,6 @@
         async function checkActiveTask() {
             const now = new Date();
             const { data } = await supabase.from('active_sessions').select('*').eq('user_id', currentUser.id).eq('is_claimed', false).single();
-            
             if (data) {
                 const expiry = new Date(data.expires_at);
                 if (expiry > now) {
@@ -506,7 +486,6 @@
                     document.getElementById('timer-area').classList.remove('hidden');
                     startTimer(expiry, data.task_token);
                 } else {
-                    // Cleanup expired session on load
                     await expireTaskLogic(data.task_token);
                 }
             }
@@ -556,8 +535,7 @@
             let newLevel = userProfile.level;
             let tasksReset = userProfile.main_tasks_done;
             let msg = "Task Completed! +1 Progress";
-
-            // LEVEL UP LOGIC (Uses $10.00 default or Country Rate)
+            
             if (newCount >= 1000) {
                 newLevel += 1;
                 tasksReset = 0;
@@ -593,9 +571,8 @@
 
         async function initiateWithdraw() {
             if (!userProfile.binance_id) { alert("Set Binance Pay ID first."); return; }
-            // STRICT MIN WITHDRAWAL CHECK
             if (userProfile.balance < 10.00) {
-                alert("Insufficient Balance. Minimum withdrawal is $10.00.");
+                alert("Insufficient Balance. Minimum is $10.00.");
                 return;
             }
 
@@ -630,7 +607,7 @@
             loadTaskPool();
             loadWithdrawals();
         }
-
+        
         async function saveAdminSettings() {
             const updates = {
                 site_name: document.getElementById('set-name').value,
@@ -647,7 +624,6 @@
             const code = document.getElementById('new-country-code').value.toUpperCase();
             const rate = parseFloat(document.getElementById('new-country-rate').value);
             const min = parseFloat(document.getElementById('new-country-min').value);
-
             if(!code || isNaN(rate)) return;
 
             const { error } = await supabase.from('country_rates').upsert([{
@@ -708,7 +684,7 @@
                         </div>
                     </div>
                 `;
-            });
+                });
         }
 
         async function deleteTask(id) {
@@ -748,11 +724,9 @@
 
         async function approveWithdraw(id, userId, amount) {
             if(!confirm("Sent money?")) return;
-            
             const { data: profile } = await supabase.from('profiles').select('balance').eq('id', userId).single();
             const newBal = profile.balance - amount;
             await supabase.from('profiles').update({ balance: newBal }).eq('id', userId);
-
             await supabase.from('withdrawals').update({ status: 'approved' }).eq('id', id);
             loadWithdrawals();
         }
