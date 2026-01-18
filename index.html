@@ -27,7 +27,7 @@
         header { background: var(--primary); padding: 15px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative; z-index: 10; }
         .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
         
-        .container { max-width: 1000px; margin: 0 auto; padding: 20px; width: 100%; flex: 1; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; width: 100%; flex: 1; padding-bottom: 50px; }
         .hidden { display: none !important; }
         
         .broadcast { background: linear-gradient(90deg, #4a148c, var(--primary)); padding: 12px; text-align: center; font-weight: bold; border-radius: 8px; margin-bottom: 25px; animation: pulse 3s infinite; }
@@ -63,12 +63,25 @@
         .admin-tab-btn { background: #333; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
         .admin-tab-btn.active { background: var(--warning); color: black; font-weight: bold; }
         
+        /* Auth Tabs */
+        .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #444; }
+        .auth-tab-btn { flex: 1; padding: 10px; background: none; border: none; color: #777; font-size: 1.1rem; cursor: pointer; border-bottom: 2px solid transparent; }
+        .auth-tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); font-weight: bold; }
+        
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { text-align: left; padding: 12px; border-bottom: 1px solid #333; }
         th { background: #252525; color: var(--warning); }
 
         .timer-box { font-size: 2rem; font-weight: bold; color: var(--warning); text-align: center; margin: 10px 0; font-family: monospace; }
         .rate-badge { background: #333; color: var(--warning); padding: 5px 10px; border-radius: 4px; font-size: 0.9rem; display: inline-block; margin-left: 10px; }
+
+        /* Modal for Privacy Policy */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 999; display: flex; align-items: center; justify-content: center; }
+        .modal-content { background: var(--surface); padding: 30px; border-radius: 10px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; border: 1px solid #444; }
+        
+        footer { text-align: center; padding: 20px; font-size: 0.8rem; color: #555; }
+        footer a { color: #777; text-decoration: none; }
+        footer a:hover { color: var(--primary); text-decoration: underline; }
     </style>
 </head>
 <body>
@@ -82,19 +95,33 @@
     <div class="container">
         <div id="broadcast" class="broadcast hidden"></div>
 
-        <!-- AUTH SECTION -->
-        <div id="auth-section" class="card" style="max-width: 400px; margin: 50px auto;">
-            <h2 style="text-align: center;">Login / Register</h2>
-            <input type="email" id="email" placeholder="Email Address">
-            <input type="password" id="password" placeholder="Password">
+        <!-- AUTH SECTION (TABBED - FIXED) -->
+        <div id="auth-section" class="card" style="max-width: 450px; margin: 50px auto;">
             
-            <!-- YOUR HCATCHA KEY IS PRE-LOADED HERE -->
-            <div class="h-captcha" data-sitekey="053cb932-1dbe-4830-a610-46601e643200"></div>
-            
-            <button class="btn" onclick="handleAuth()">Access Account</button>
-            <p style="text-align: center; font-size: 0.8rem; color: #777; margin-top: 10px;">
-                Detecting your country automatically... VPN abuse is blocked.
-            </p>
+            <div class="auth-tabs">
+                <!-- FIXED: Added 'this' parameter -->
+                <button class="auth-tab-btn active" onclick="switchAuthTab('login', this)">Login</button>
+                <button class="auth-tab-btn" onclick="switchAuthTab('register', this)">Register</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="login-form">
+                <h2 style="text-align: center;">Welcome Back</h2>
+                <input type="email" id="login-email" placeholder="Email Address">
+                <input type="password" id="login-password" placeholder="Password">
+                <div class="h-captcha" data-sitekey="053cb932-1dbe-4830-a610-46601e643200"></div>
+                <button class="btn" onclick="handleLogin()">Login</button>
+            </div>
+
+            <!-- Register Form -->
+            <div id="register-form" class="hidden">
+                <h2 style="text-align: center;">Create Account</h2>
+                <input type="email" id="reg-email" placeholder="Email Address">
+                <input type="password" id="reg-password" placeholder="Password">
+                <p style="font-size:0.8rem; color:#777;">By registering, you agree to our IP logging policy.</p>
+                <div class="h-captcha" data-sitekey="053cb932-1dbe-4830-a610-46601e643200"></div>
+                <button class="btn btn-success" onclick="handleRegister()">Register Now</button>
+            </div>
         </div>
 
         <!-- DASHBOARD -->
@@ -111,7 +138,7 @@
                 <div class="stat-box">
                     <span class="stat-label">Your Rate</span>
                     <div style="font-size: 1.2rem; font-weight: bold; color: white;">
-                        $<span id="display-rate">10.00</span> / lvl
+                        $<span id="display-rate">2.00</span> / lvl
                         <span class="rate-badge" id="display-country-code">XX</span>
                     </div>
                 </div>
@@ -135,6 +162,8 @@
             <div class="card">
                 <h3>Withdraw Funds</h3>
                 <p style="color: #aaa; font-size: 0.9rem;">Minimum Withdrawal: <strong>$10.00</strong>. No Fees.</p>
+                <label>Notes for Admin (Optional)</label>
+                <input type="text" id="withdraw-notes" placeholder="e.g. Weekly payout">
                 <button class="btn btn-success" id="btn-withdraw" onclick="initiateWithdraw()">Request Withdrawal</button>
                 <div style="margin-top: 15px;">
                     <button class="btn btn-outline btn-sm" onclick="showBinanceModal()">Update Binance Pay ID</button>
@@ -162,11 +191,12 @@
                 <h2 style="color: var(--warning); text-align: center; margin-top: 0;">ADMIN CONTROL CENTER</h2>
                 
                 <div class="admin-tabs">
-                    <button class="admin-tab-btn active" onclick="switchTab('tab-settings')">Settings & Ads</button>
-                    <button class="admin-tab-btn" onclick="switchTab('tab-countries')">Country Rates</button>
-                    <button class="admin-tab-btn" onclick="switchTab('tab-tasks')">Task Pool</button>
-                    <button class="admin-tab-btn" onclick="switchTab('tab-users')">Users</button>
-                    <button class="admin-tab-btn" onclick="switchTab('tab-withdrawals')">Withdrawals</button>
+                    <!-- FIXED: Added 'this' parameter -->
+                    <button class="admin-tab-btn active" onclick="switchAdminTab('tab-settings', this)">Settings</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('tab-countries', this)">Rates</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('tab-tasks', this)">Task Pool</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('tab-users', this)">Users</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('tab-withdrawals', this)">Withdrawals</button>
                 </div>
 
                 <!-- Settings Tab -->
@@ -176,13 +206,10 @@
                     <input type="text" id="set-name">
                     <label>Broadcast Message</label>
                     <textarea id="set-broadcast"></textarea>
-                    
-                    <h4>Monetization</h4>
                     <label>Adsterra Banner Script</label>
                     <textarea id="set-ad-banner" rows="3"></textarea>
                     <label>Adsterra PopUnder Script</label>
                     <textarea id="set-ad-popunder" rows="3"></textarea>
-
                     <button class="btn btn-success" onclick="saveAdminSettings()">Save Settings</button>
                 </div>
 
@@ -190,8 +217,7 @@
                 <div id="tab-countries" class="admin-tab-content hidden">
                     <h3>Country-Specific Rates</h3>
                     <div class="card" style="background: #252525;">
-                        <p>Add/Edit Rate for a specific Country Code.</p>
-                        <label>Country Code (e.g. US, PK, GB, IN)</label>
+                        <label>Country Code (e.g. US, PK)</label>
                         <input type="text" id="new-country-code" placeholder="US" style="text-transform: uppercase;" maxlength="2">
                         <label>Rate Per Level ($)</label>
                         <input type="number" id="new-country-rate" step="0.01">
@@ -231,14 +257,30 @@
         </div>
     </div>
 
-    <!-- Modals -->
-    <div id="binance-modal" class="hidden" style="position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:100; display:flex; align-items:center; justify-content:center;">
-        <div class="card" style="width: 300px;">
+    <!-- FOOTER -->
+    <footer>
+        <p>&copy; 2023 Z-ONE Platform.</p>
+        <a href="#" onclick="showPrivacyPolicy()">Privacy Policy</a> | <a href="#" onclick="alert('Contact admin via email.')">Contact Support</a>
+    </footer>
+
+    <!-- MODALS -->
+    <div id="binance-modal" class="hidden modal-overlay">
+        <div class="modal-content card" style="width: 350px;">
             <h3>Update Binance ID</h3>
             <p>Enter your Binance Pay ID (Numbers only, min 10 digits).</p>
             <input type="number" id="modal-binance-input">
             <button class="btn" onclick="saveBinanceID()">Save</button>
             <button class="btn btn-danger" onclick="document.getElementById('binance-modal').classList.add('hidden')">Cancel</button>
+        </div>
+    </div>
+
+    <div id="privacy-modal" class="hidden modal-overlay">
+        <div class="modal-content card">
+            <h3>Privacy Policy</h3>
+            <p>By using Z-ONE, you agree that we may log your IP address to prevent fraud and abuse.</p>
+            <p>We do not sell your data to third parties. Your earnings are securely stored until withdrawal.</p>
+            <p><strong>Withdrawal Policy:</strong> Minimum withdrawal is $10.00. All withdrawals are processed manually to Binance Pay ID.</p>
+            <button class="btn btn-outline" onclick="document.getElementById('privacy-modal').classList.add('hidden')">Close</button>
         </div>
     </div>
 
@@ -252,7 +294,8 @@
         let currentUser = null;
         let userProfile = null;
         let siteSettings = {};
-        let userCountryRate = { rate: 10.00, min_withdraw: 10.00 }; 
+        // Default Rate is now $2.00
+        let userCountryRate = { rate: 2.00, min_withdraw: 10.00 }; 
         let taskTimerInterval = null;
 
         window.addEventListener('load', async () => {
@@ -289,6 +332,22 @@
             }
         });
 
+        // --- AUTH TABS LOGIC (FIXED) ---
+        function switchAuthTab(type, btnElement) {
+            // Remove active class from all
+            document.querySelectorAll('.auth-tab-btn').forEach(b => b.classList.remove('active'));
+            // Add active to passed element
+            btnElement.classList.add('active');
+            
+            if (type === 'login') {
+                document.getElementById('login-form').classList.remove('hidden');
+                document.getElementById('register-form').classList.add('hidden');
+            } else {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            }
+        }
+
         async function loadSettings() {
             const { data } = await supabase.from('site_settings').select('*').eq('id', 1).single();
             if (data) siteSettings = data;
@@ -303,12 +362,12 @@
                 document.getElementById('broadcast').classList.remove('hidden');
             }
             document.documentElement.style.setProperty('--primary', siteSettings.brand_color);
-            // NOTE: Captcha key is preloaded in HTML, but we check here if Admin wants to override
-            const captchaEl = document.querySelector('.h-captcha');
-            if (captchaEl && siteSettings.captcha_site_key && siteSettings.captcha_site_key !== '053cb932-1dbe-4830-a610-46601e643200') {
-                 captchaEl.setAttribute('data-sitekey', siteSettings.captcha_site_key);
-                 if (window.hcaptcha) window.hcaptcha.render(captchaEl, { sitekey: siteSettings.captcha_site_key });
-            }
+       
+            const captchaEls = document.querySelectorAll('.h-captcha');
+            captchaEls.forEach(el => {
+                if (window.hcaptcha) window.hcaptcha.render(el, { sitekey: '053cb932-1dbe-4830-a610-46601e643200' });
+            });
+
             const injectPoint = document.getElementById('settings-injection');
             if (siteSettings.adsterra_banner) {
                 const div = document.createElement('div');
@@ -322,7 +381,6 @@
             }
         }
 
-        // --- COUNTRY DETECTION & ANTI-CHEAT ---
         async function detectAndSaveCountry() {
             try {
                 const res = await fetch('https://ipapi.co/json/');
@@ -334,33 +392,46 @@
                     .update({ country_code: countryCode })
                     .eq('id', currentUser.id)
                     .is('country_code', null);
-
                 if (!error) console.log("Country Locked: " + countryCode);
-            } catch (e) {
-                console.warn("Country detection failed, keeping default.", e);
+            } catch (e) { console.warn("Country detection failed", e); }
+        }
+
+        // --- LOGIN LOGIC ---
+        async function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+                if (error) throw error;
+
+                currentUser = data.user;
+                window.location.reload(); 
+            } catch (err) {
+                alert("Login Failed: " + err.message);
             }
         }
 
-        async function handleAuth() {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
+        // --- REGISTER LOGIC ---
+        async function handleRegister() {
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
 
-            let { data, error } = await supabase.auth.signInWithPassword({ email, password });
+            if(!email || !password) { alert("Please fill all fields."); return; }
 
-            if (error) {
+            try {
                 const ipRes = await fetch('https://api.ipify.org?format=json');
                 const ipData = await ipRes.json();
                 
-                const { data: regData, error: regError } = await supabase.auth.signUp({
+                const { data, error } = await supabase.auth.signUp({
                     email, password,
                     options: { data: { ip: ipData.ip } }
                 });
 
-                if (regError) {
-                    alert("Error: " + regError.message);
-                    return;
-                }
-                currentUser = regData.user;
+                if (error) throw error;
+
+                currentUser = data.user;
                 await supabase.from('profiles').insert([{ 
                     id: currentUser.id, 
                     email: email, 
@@ -368,18 +439,19 @@
                     is_admin: false,
                     country_code: null 
                 }]);
-            } else {
-                currentUser = data.user;
+                alert("Registration Successful! Please Login.");
+                window.location.reload();
+            } catch (err) {
+                alert("Registration Failed: " + err.message);
             }
-
-            window.location.reload(); 
         }
 
         async function logout() {
             await supabase.auth.signOut();
             window.location.href = window.location.pathname;
         }
-async function loadUserProfile() {
+
+        async function loadUserProfile() {
             const { data } = await supabase.from('profiles').select('*').eq('id', currentUser.id).single();
             if (data) {
                 userProfile = data;
@@ -398,7 +470,7 @@ async function loadUserProfile() {
                 userCountryRate = { rate: data.rate_per_level, min_withdraw: data.min_withdraw };
             } else {
                 const { data: defData } = await supabase.from('country_rates').select('*').eq('country_code', 'XX').single();
-                userCountryRate = defData ? { rate: defData.rate_per_level, min_withdraw: defData.min_withdraw } : { rate: 10.00, min_withdraw: 10.00 };
+                userCountryRate = defData ? { rate: defData.rate_per_level, min_withdraw: defData.min_withdraw } : { rate: 2.00, min_withdraw: 10.00 };
             }
         }
 
@@ -452,13 +524,12 @@ async function loadUserProfile() {
                     document.getElementById('timer-area').innerText = "EXPIRED";
                     await expireTaskLogic(token);
                     return;
-                }
-
-                const m = Math.floor(diff / 60000);
+            }
+        const m = Math.floor(diff / 60000);
                 const s = Math.floor((diff % 60000) / 1000);
                 document.getElementById('timer-area').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
             }, 1000);
-            }
+        }
 
         async function expireTask() {
             if(!confirm("Expire task? No reward.")) return;
@@ -520,14 +591,13 @@ async function loadUserProfile() {
 
         async function claimReward() {
             const token = document.getElementById('claim-btn-container').dataset.token;
-            
             const { data: session } = await supabase.from('active_sessions').select('*').eq('task_token', token).single();
             if (!session || session.is_claimed) {
                 alert("Error: Token used.");
                 window.location.href = window.location.pathname; 
                 return;
-            }
-
+        }
+            
             await supabase.from('active_sessions').update({ is_claimed: true }).eq('task_token', token);
 
             const newCount = userProfile.main_tasks_done + 1;
@@ -535,9 +605,10 @@ async function loadUserProfile() {
             let newLevel = userProfile.level;
             let tasksReset = userProfile.main_tasks_done;
             let msg = "Task Completed! +1 Progress";
-            
+
+            // LEVEL UP LOGIC ($2.00 Default)
             if (newCount >= 1000) {
-                newLevel += 1;
+                newLevel +=1;
                 tasksReset = 0;
                 newBalance += userCountryRate.rate; 
                 msg = `LEVEL UP! You earned $${userCountryRate.rate.toFixed(2)}!`;
@@ -555,6 +626,10 @@ async function loadUserProfile() {
 
         function showBinanceModal() {
             document.getElementById('binance-modal').classList.remove('hidden');
+        }
+
+        function showPrivacyPolicy() {
+            document.getElementById('privacy-modal').classList.remove('hidden');
         }
 
         async function saveBinanceID() {
@@ -576,12 +651,15 @@ async function loadUserProfile() {
                 return;
             }
 
-            if(!confirm(`Confirm withdrawal of $${userProfile.balance.toFixed(2)}?`)) return;
+            const notes = document.getElementById('withdraw-notes').value;
+            
+            if(!confirm(`Confirm withdrawal of $${userProfile.balance.toFixed(2)}? Note: "${notes}"`)) return;
 
             await supabase.from('withdrawals').insert([{
                 user_id: currentUser.id,
                 amount: userProfile.balance,
-                binance_id: userProfile.binance_id
+                binance_id: userProfile.binance_id,
+                notes: notes
             }]);
 
             await supabase.auth.signOut();
@@ -590,24 +668,22 @@ async function loadUserProfile() {
         }
 
         // --- ADMIN PANEL ---
-        function switchTab(tabId) {
+        function switchAdminTab(tabId, btnElement) {
             document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.admin-tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabId).classList.remove('hidden');
-            event.target.classList.add('active');
+            btnElement.classList.add('active');
         }
-
         async function loadAdminPanel() {
             document.getElementById('set-name').value = siteSettings.site_name;
             document.getElementById('set-broadcast').value = siteSettings.broadcast_msg;
             document.getElementById('set-ad-banner').value = siteSettings.adsterra_banner || '';
             document.getElementById('set-ad-popunder').value = siteSettings.adsterra_popunder || '';
-            
             loadCountryRates();
             loadTaskPool();
             loadWithdrawals();
         }
-        
+
         async function saveAdminSettings() {
             const updates = {
                 site_name: document.getElementById('set-name').value,
@@ -633,11 +709,7 @@ async function loadUserProfile() {
             }], { onConflict: 'country_code' });
 
             if(error) alert("Error saving rate.");
-            else {
-                document.getElementById('new-country-code').value = '';
-                document.getElementById('new-country-rate').value = '';
-                loadCountryRates();
-            }
+            else loadCountryRates();
         }
 
         async function loadCountryRates() {
@@ -656,7 +728,7 @@ async function loadUserProfile() {
 
         async function deleteCountryRate(code) {
             if(code === 'XX') { alert("Cannot delete default rate."); return; }
-            if(!confirm("Delete this rate? Users will fall back to default.")) return;
+            if(!confirm("Delete this rate?")) return;
             await supabase.from('country_rates').delete().eq('country_code', code);
             loadCountryRates();
         }
@@ -684,9 +756,9 @@ async function loadUserProfile() {
                         </div>
                     </div>
                 `;
-                });
+            });
         }
-
+        
         async function deleteTask(id) {
             if(!confirm("Delete link?")) return;
             await supabase.from('task_links').delete().eq('id', id);
@@ -701,12 +773,13 @@ async function loadUserProfile() {
                 return;
             }
             
-            let html = '<table><thead><tr><th>User</th><th>Amount</th><th>Binance ID</th><th>Action</th></tr></thead><tbody>';
+            let html = '<table><thead><tr><th>User</th><th>Amount</th><th>Notes</th><th>Binance ID</th><th>Action</th></tr></thead><tbody>';
             data.forEach(w => {
                 html += `
                     <tr>
                         <td>${w.profiles.email}</td>
                         <td>$${w.amount.toFixed(2)}</td>
+                        <td>${w.notes || '-'}</td>
                         <td>
                             ${w.binance_id} 
                             <button class="btn-sm btn-outline" onclick="navigator.clipboard.writeText('${w.binance_id}')">Copy</button>
@@ -723,7 +796,7 @@ async function loadUserProfile() {
         }
 
         async function approveWithdraw(id, userId, amount) {
-            if(!confirm("Sent money?")) return;
+            if(!confirm("Have you sent the money via Binance?")) return;
             const { data: profile } = await supabase.from('profiles').select('balance').eq('id', userId).single();
             const newBal = profile.balance - amount;
             await supabase.from('profiles').update({ balance: newBal }).eq('id', userId);
@@ -732,7 +805,7 @@ async function loadUserProfile() {
         }
 
         async function rejectWithdraw(id, userId, amount) {
-            if(!confirm("Reject?")) return;
+            if(!confirm("Reject this request?")) return;
             await supabase.from('withdrawals').update({ status: 'rejected' }).eq('id', id);
             loadWithdrawals();
         }
